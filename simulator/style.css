@@ -1,0 +1,80 @@
+/* Miketch. Copyright (C) 2026 Luiz Bizzio. License: GNU GPL version 3 (SPDX: GPL-3.0-only), without any warranty. */
+@font-face{font-family:Miketch;src:url(miketch.woff) format("woff");font-weight:400;font-display:swap}
+@font-face{font-family:Miketch;src:url(miketch-bold.woff) format("woff");font-weight:700;font-display:swap}
+:root{--page:#ff7e98;--deep:#8f1f40;--soft:#ffd3da;--ink:#2c1a1e;--card:#fff6e8;--sand:#f0dcc6;--orange:#f49a54;--brown:#5c4240;--strap:#2a2a30;--fast:.35s cubic-bezier(.16,1,.3,1)}
+[data-case=blue]{--page:#60a0ec;--deep:#14407c;--soft:#cfe3fc}
+*{box-sizing:border-box}
+::selection{background:var(--deep);color:var(--card)}
+html{background:var(--page);color:var(--ink);transition:background-color var(--fast);scrollbar-color:var(--deep) var(--page)}
+body{margin:0;min-height:100vh;padding:28px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;font:400 16px/24px Miketch,"Courier New",monospace;-webkit-font-smoothing:none}
+h1,h2,legend{font-weight:700;margin:0;text-wrap:balance}
+p{margin:0;max-width:34ch;text-wrap:pretty}
+a{color:inherit;text-underline-offset:5px;text-decoration-thickness:2px}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:4px solid var(--deep);outline-offset:3px}
+
+.card{width:100%;max-width:1280px;display:grid;grid-template-columns:300px minmax(360px,1fr) 372px;gap:32px;align-items:center;padding:36px;background:var(--card);border-radius:28px;box-shadow:0 18px 40px -12px color-mix(in srgb,var(--deep) 55%,transparent)}
+.about{display:grid;gap:26px}
+h1{font-size:40px;line-height:40px;letter-spacing:-1px}
+h2,legend{font-size:24px;line-height:32px}
+
+fieldset{border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px}
+legend{padding:0;margin-bottom:8px}
+label input{position:absolute;opacity:0;pointer-events:none}
+label span{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 12px;border:2px solid var(--sand);border-radius:12px;cursor:pointer;transition:background-color .15s,border-color .15s}
+label:hover span{border-color:var(--brown)}
+label input:checked+span{background:var(--soft);border-color:var(--deep)}
+label input:focus-visible+span{outline:4px solid var(--deep);outline-offset:3px}
+#screen label span{flex-direction:column;gap:6px;padding:10px 6px 8px;min-width:76px}
+#screen{gap:6px;flex-wrap:nowrap}
+.dot{width:20px;height:20px;border-radius:50%;border:2px solid var(--ink)}.dot.pink{background:#ff7e98}.dot.blue{background:#60a0ec}
+.band{width:24px;height:34px;border-radius:6px;background:var(--strap);display:grid;place-items:center}.band b{width:20px;height:16px;background:#73b573}
+.band.lying{width:34px;height:24px;margin:5px 0}.band.lying b{width:22px;height:18px;margin-right:6px}.band.whole b{height:28px;border-radius:3px}
+
+button,.button{touch-action:manipulation;min-height:44px;padding:8px 14px;border:2px solid var(--ink);border-radius:12px;background:var(--orange);cursor:pointer;transition:background-color .15s,transform .1s}
+button:hover,.button:hover{background:#ffb67a}button:active,.button:active{transform:translateY(2px)}button:disabled{opacity:.6;cursor:progress}
+.button{display:inline-block;text-decoration:none}
+.get{display:grid;gap:8px;justify-items:start}.get div{display:flex;flex-wrap:wrap;gap:8px}
+.empty .apps,.empty fieldset{display:none}
+.copy{display:grid;gap:8px;justify-items:start}.copy h2{margin-bottom:-2px}.copy p{margin-bottom:6px}
+[hidden]{display:none!important}
+
+/* the band, as large as it is: one pixel of the page for each one of its own */
+.toy{position:relative;align-self:stretch;min-height:700px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--soft);border-radius:20px;overflow:hidden;transition:background-color var(--fast)}
+.device{position:relative;z-index:1;padding:14px;border-radius:44px;background:#1a1a1f;box-shadow:0 14px 26px -8px color-mix(in srgb,var(--deep) 60%,transparent)}
+.device canvas{display:block;border-radius:30px;background:#73b573 url(art/casing_pink.png) 0 0/100% 100%;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+.strap{flex:1 0 40px;width:268px;margin:-22px 0;background:var(--page);transition:background-color var(--fast)}
+.lying .strap{display:none}
+.lying .toy::before{content:"";position:absolute;left:0;right:0;height:246px;background:var(--page);top:50%;transform:translateY(-50%);transition:background-color var(--fast)}
+.lying .card{grid-template-columns:300px minmax(520px,1fr) 316px;gap:28px}.lying .device{padding:10px;border-radius:40px}
+.walk{position:absolute;z-index:2;bottom:12px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:0 8px}#turns{display:flex;gap:8px}
+#walkBtn{touch-action:none;-webkit-user-select:none;user-select:none}
+.buzz{animation:buzz-a .16s linear}.buzz.buzz-b{animation-name:buzz-b}
+@keyframes buzz-a{25%{transform:translateX(calc(-1*var(--buzz)))}75%{transform:translateX(var(--buzz))}}
+@keyframes buzz-b{25%{transform:translateX(var(--buzz))}75%{transform:translateX(calc(-1*var(--buzz)))}}
+
+.apps{align-self:stretch;display:flex;flex-direction:column}
+#no{display:block;min-height:24px;font-size:16px;line-height:24px;color:color-mix(in srgb,var(--ink) 58%,var(--card))}
+#now{letter-spacing:-.5px}
+#tip{min-height:72px;max-width:none;margin:4px 0 14px}
+#pages{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#pages button{min-height:0;padding:0;border:3px solid transparent;border-radius:9px;background:var(--sand);overflow:hidden;aspect-ratio:6/5}
+#pages canvas{display:block;width:100%;height:100%;border-radius:5px}
+#pages button:hover{border-color:var(--orange)}
+#pages button[aria-current=true]{border-color:var(--deep)}
+
+footer{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 24px;color:var(--ink);text-align:center}
+
+/* a smaller window: the band and the apps side by side, the rest around them */
+@media (max-width:1240px){.card,.lying .card{grid-template-columns:minmax(0,1fr) 372px;max-width:860px;gap:24px 28px;padding:28px;align-items:start}.about{display:contents}.about>p{align-self:center}.get{grid-column:1/-1}.get p{max-width:none}.copy{order:9;grid-column:1/-1}.copy p{max-width:60ch}
+  .lying .toy,.lying .apps{grid-column:1/-1}.lying .toy{min-height:460px}.lying #pages{grid-template-columns:repeat(9,1fr)}.lying #tip{min-height:48px}}
+@media (max-width:860px){body{padding:12px;justify-content:flex-start}.card,.lying .card{grid-template-columns:minmax(0,1fr);padding:20px 16px;border-radius:20px}
+  h1{order:-5;margin:4px 0 -14px}.about>p{order:-4}.toy{order:-3;min-height:640px}.lying .toy{min-height:400px}.lying .device{zoom:.72}
+  /* the apps in two rows that slide, right under the band: the one you pick opens in sight */
+  .apps{order:-2;min-width:0}.apps h2{margin-top:14px}#tip,.lying #tip{min-height:72px;margin-bottom:0}
+  #pages,.lying #pages{order:-1;position:relative;grid-template:repeat(2,auto)/none;grid-auto-flow:column;grid-auto-columns:84px;margin:0 -16px;padding:4px 16px 10px;overflow-x:auto;overscroll-behavior-x:contain;scroll-behavior:smooth;scrollbar-width:thin;scrollbar-color:var(--orange) transparent}
+  .walk{position:relative;bottom:auto;margin:14px 0 12px}.strap{flex-basis:54px}}
+@media (max-width:430px){.device{zoom:.86}.lying .device{zoom:.62}.toy{min-height:540px}#screen label span{min-width:0;padding-inline:6px}}
+@media (max-width:370px){.walk button{padding-inline:9px}.device{zoom:.8}.lying .device{zoom:.58}}
+@media (max-width:352px){.device{zoom:.7}.lying .device{zoom:.5}}
+@media (prefers-reduced-motion:reduce){#pages{scroll-behavior:auto!important}.buzz{animation:none!important}*{transition:none!important}}

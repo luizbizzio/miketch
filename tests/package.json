@@ -1,0 +1,5 @@
+{
+  "private": true,
+  "license": "GPL-3.0-only",
+  "dependencies": { "wasmoon": "1.16.0" }
+}

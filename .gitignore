@@ -1,0 +1,28 @@
+# the game itself: never here
+*.nds
+*.sav
+*.zip
+
+# made by the tools
+/face/images/
+/face/output/
+/face/app/lua/*.png
+/face/app/lua/*.bin
+/face/app/lua/art.lua
+/face/app/lua/hands.lua
+/face/app/lua/journey.lua
+/face/app/lua/whole.lua
+/face/app/lua/wide.lua
+/dist/
+
+# local
+node_modules/
+package-lock.json
+__pycache__/
+/tests/out*
+.wrangler/
+.claude/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

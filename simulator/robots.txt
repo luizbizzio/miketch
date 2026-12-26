@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://miketch.luizbizzio.com/sitemap.xml

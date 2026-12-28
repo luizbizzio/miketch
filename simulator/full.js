@@ -13,7 +13,7 @@ const zoom=(s,x=0,y=0,by=s%1?NUDGE:0)=>G.setTransform(s,0,0,s,x+by,y+by); // fro
 const snap=(s,x,y,at)=>zoom(s,...at.map((v,i)=>Math.round((i?y:x)+s*v))); // what moves always starts on a whole pixel
 const cut=(img,sx,sy,w,h,x,y)=>G.drawImage(img,sx,sy,w,h,x,y,w,h);
 const box=(color,x,y,w,h)=>{G.fillStyle=color; G.fillRect(x,y,w,h);};
-const bare=()=>settings.buttons==='hide'; // the red buttons are hidden: 32 more pixels are seen
+const bare=()=>settings.buttons!=='show'; // the red buttons are hidden: 32 more pixels are seen
 function key(x,y,w,h,down){ // a button as the game draws them: outline, face, and an edge that goes away when it is down
   if(down){box(INK,x,y+4,w,h-4); box(C.lcd,x+2,y+6,w-4,h-8); return;}
   box(INK,x,y,w,h); box(C.lcd,x+2,y+2,w-4,h-4); box(C.dark,x+2,y+h-6,w-4,2); box(C.mid,x+2,y+h-4,w-4,2);}
@@ -101,7 +101,7 @@ pieces(matchup,2,[[12,0,168,30,0,18],[12,30,168,72,0,54],[4,102,60,58,0,146],[72
   ()=>{const m=matchup.mons(); if(!ready(icons)) return; if(m.length) monAt(m[matchup.left].id,-4,136,0,true); if(m.length>1) monAt(m[matchup.right].id,108,136);});
 // title and lines; each name over its box
 pieces(settings,2,[[12,4,168,28,0,18],...[[36,36],[76,24],[116,54]].flatMap(([y,w],i)=>[[74,y,112,32,28,68+52*i],[7,y+8,w+2,16,83-(w>>1),50+52*i]])],()=>box(C.mid,0,0,168,4),
-  ()=>{box(C.lcd,52,102,64,16); cut(settingsText,0,144,64,16,52,102);}); // BUTTONS, instead of CASE
+  ()=>{box(C.lcd,52,102,64,16); cut(settingsText,0,160,64,16,52,102);}); // BUTTONS, instead of CASE
 
 // ---- Memo Pad: the tools under the paper, lying down ----
 function tool(k,x,y,down){const src=down?k?3:2:k?1:0; // the button is ours, the picture on it is the game's
@@ -213,10 +213,10 @@ stopwatch.full={
     zoom(1.75,0,62); const t=Math.floor(stopwatch.ms()/10);
     [t/360000%24,t/6000%60,t/100%60,t%100].forEach((v,i)=>{v=Math.floor(v); drawNum(v/10|0,8+48*i,8); drawNum(v%10,24+48*i,8);});}};
 
-// ---- the red buttons can be hidden (Settings): the place is still theirs, and they come back while they are touched ----
+// ---- the red buttons can be hidden (Settings): the place is still theirs, and with "touch" they come back while they are touched ----
 // What is seen there goes on with the bottom of each app: a color and, in some, a column of another one [color, x, width].
-const UNDER=new Map([[digital,['mid']],[memo,['mid']],[daycare,['mid']],[moveTester,['ink']],[dotArtist,['mid']],[roulette,['mid']],
-  [trainerCounter,['mid']],[timer,['ink']],[matchup,['mid','lcd',120,96]],[alarm,['dark']]]);
+const UNDER=new Map([[digital,['mid']],[memo,['mid']],[daycare,['mid']],[moveTester,['ink']],[roulette,['mid']],
+  [trainerCounter,['mid']],[matchup,['mid','lcd',120,96]],[alarm,['dark']]]);
 function drawUnder(){const shade=k=>k==='ink'?INK:C[k], [color,other,x,w]=UNDER.get(apps[cur])??['lcd'];
   box(shade(color),0,FH,FW,32); if(other) box(shade(other),x,FH,w,32);}
 
@@ -230,7 +230,7 @@ LAYOUTS.full={W:336,H:480,x:0,y:0,w:336,h:448,
     drawUnder(); app.full.draw(); // whoever walks or jumps down there is still seen
     zoom(2); change.draw(168,224); zoom(1); if(change.closed()) box(CURTAIN,0,FH,FW,32); recolor(); G=own;
     X.imageSmoothingEnabled=false; X.drawImage(FC,0,0);
-    if(bare()&&nav.held<0&&!nav.seen) return;
+    if(bare()&&(settings.buttons==='hide'||nav.held<0&&!nav.seen)) return;
     // the two red buttons, from side to side, with the game's colors
     for(const i of [0,1]){const x=168*i, y=448, down=nav.held===i&&nav.look, q=(c,a,b,w,h)=>{X.fillStyle=c; X.fillRect(x+a,y+b,w,h);};
       const t=down?7:4, l=i?2:0; q('#080808',0,0,168,32); q(down===2?'#ff738c':'#ff424a',l,t,166,32-t); q('#ce314a',i?164:162,t,4,32-t);

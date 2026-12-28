@@ -13,7 +13,11 @@ local eyes, ears, switch, arrows, digits = {}, {}, nil, {}, {}
 local function store()
     ui.save("alarm", on and 1 or 0); ui.save("alarmh", at.h); ui.save("alarmm", at.m)
 end
+local polled -- one look for each second is enough until it rings
 function app.poll(dark)
+    local t = os.time()
+    if t == polled and not app.ringing then return end
+    polled = t
     local r = on and clock.minute() == at.h * 60 + at.m
     if not r then hushed = false elseif hushed then r = false end
     if r ~= (app.ringing or false) then
@@ -22,7 +26,8 @@ function app.poll(dark)
     end
     if r and dark then ui.vibrate("strong") end
 end
-function app.start() alerts.wait(app, on) end
+function app.start() polled = nil; alerts.wait(app, on) end
+function app.due() return (at.h * 60 + at.m - clock.minute() - 1) % 1440 * 60 end -- seconds until it rings, or less
 function app.hush() -- also from miketch.lua, for a touch in another app
     hushed, app.ringing, n = true, false, 0
     ui.silence()
@@ -76,12 +81,14 @@ function app.up(ok)
     elseif ok and arrow and not arrow.going then step() end
     arrow, flip = nil, nil
 end
+function app.pass() n = n + 1 end
 function app.frame()
-    if not app.ringing then n = n + 1 end
+    if not app.ringing then app.pass() end
     if arrow then
         arrow.wait = arrow.wait - 1
         if arrow.wait <= 0 then step(); arrow.wait, arrow.going = 4, true end
     end
+    if not on and not app.ringing and not arrow then return 15 - math.max(n, 0) % 15 end
     return app.ringing or not on
 end
 function app.draw()

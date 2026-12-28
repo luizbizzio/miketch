@@ -58,7 +58,11 @@ function app.move(x, y)
     x, y = math.floor(x), math.floor(y)
     if x < 0 or y < 0 or x >= 192 or y >= 160 then app.up() else at[held] = { x, y } end
 end
-function app.frame() n = n + 1; return true end
+function app.pass() n = n + 1 end
+function app.frame()
+    app.pass()
+    return held and true or 15 - n % 15
+end
 function app.draw()
     for k, mark in ipairs(marks) do
         local i = order[k]

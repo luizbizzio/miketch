@@ -54,6 +54,7 @@ do -- goes on after a restart
         show(set - gone)
     end
 end
+function app.due() return state == "RUN" and set - (clock.now() - start) or 0 end
 function app.start() alerts.wait(app, state == "RUN") end
 function app.hush() -- a touch anywhere; the game only takes the STOP button
     go("HUSH")
@@ -120,12 +121,14 @@ function app.up(ok)
     elseif ok and arrow and not arrow.going then step() end
     held, arrow = nil, nil
 end
+function app.pass() n = n + 1 end
 function app.frame()
-    if state ~= "RING" then n = n + 1 end
+    if state ~= "RING" then app.pass() end
     if arrow then
         arrow.wait = arrow.wait - 1
         if arrow.wait <= 0 then step(); arrow.wait, arrow.going = 4, true end
     end
+    if state == "EDIT" and not arrow and not held then return 10 - n % 10 end
     return state == "EDIT" or state == "RING" -- while it counts, alerts.lua calls poll()
 end
 function app.draw()

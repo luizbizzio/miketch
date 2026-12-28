@@ -28,5 +28,5 @@ const APPS=[[1,'watch'],[2,'calc','',[[64,112],[160,80],[96,80],[96,144],[32,112
     if(color==='blue'&&n===2) continue; // there is no casing to paint
     const r=await band(`app=${no}\nzone=86400\nsetscreen=${n}\nsetcase=${color==='blue'?1:0}\n${saved}`); r('advance(0.5);'+act); shot(r,`${mode}_${color}_${name}`);}
   for(let i=0;i<8;i++) shot(await band(`app=1\nzone=86400\ntheme=${i}\n`),`theme_${i}`);
-  shot(await band('app=1\nzone=86400\nsetscreen=2\nsetbuttons=1\n'),'bare_watch');
+  for(const [hide,name] of ['shown','bare'].entries()){const r=await band(`app=21\nzone=86400\nsetscreen=2\nsetbuttons=${hide}\n`); shot(r,name+'_timer');} // both with the arrows, which blink
 })();

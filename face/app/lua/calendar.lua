@@ -25,7 +25,11 @@ function app.build(root)
     month = ui.sprite(root, 80, 0, "cal_month")
     under = ui.full(root)
     ui.at(17, 2)
-    for d = 1, 31 do days[d] = ui.sprite(root, 16, 24, "cal_day") end
+    local _, _, first = info()
+    for d = 1, 31 do
+        local k = first + d - 1
+        days[d] = ui.sprite(root, 16 + 24 * (k % 7), 24 + 24 * (k // 7), "cal_day", (k % 7 == 0 and 31 or 0) + d - 1)
+    end
     ui.at(17, 3)
     today = ui.sprite(root, 8, 16, "cal_today")
 end
@@ -51,7 +55,7 @@ function app.draw()
         local x, y = 16 + 24 * (k % 7), 24 + 24 * (k // 7)
         local i, bit = place(d)
         days[d]:show(on)
-        if on then days[d]:move(x, y); days[d]:set((k % 7 == 0 and 31 or 0) + d - 1) end
+        if on then days[d]:go(x, y, (k % 7 == 0 and 31 or 0) + d - 1) end
         local mark = on and bits[i] & bit ~= 0
         if mark and not marks[d] then
             ui.page = app.page

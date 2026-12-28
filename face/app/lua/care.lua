@@ -31,13 +31,14 @@ function app.tap()
     look = 0
     ui.vibrate("light")
 end
+function app.pass() n = n + 1 end
 function app.frame()
-    n = n + 1
+    app.pass()
     if look then
         look = look + 1
         if look == 1 then read() elseif look == 41 then look = nil end
     end
-    return true
+    return look and true or 10 - n % 10
 end
 function app.draw()
     local size = look and (look < 2 and 10 or 10 - (look - 1) // 4) or 0 -- the game's mosaic; the rest waits until it is small

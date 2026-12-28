@@ -137,7 +137,7 @@ places[26].touch = pieces(rows)
 
 -- When the red buttons are hidden, what is seen there goes on with the bottom of each app: a color (1 to 4, see ui.color; 1 if
 -- it is not here) and, in some, a column of another one: { color, the other, x, width }.
-for no, under in pairs { { 2 }, [3] = { 2 }, [9] = { 2 }, [16] = { 4 }, [18] = { 2 }, [19] = { 2 }, [20] = { 2 }, [21] = { 4 }, [23] = { 2, 1, 120, 96 }, [25] = { 3 } } do
+for no, under in pairs { { 2 }, [3] = { 2 }, [9] = { 2 }, [16] = { 4 }, [19] = { 2 }, [20] = { 2 }, [23] = { 2, 1, 120, 96 }, [25] = { 3 } } do
     places[no].under = under
 end
 return places

@@ -8,7 +8,7 @@ const at=(x,y)=>`${Math.round(x*7/4)},${Math.round(y*7/4)+100}`, disk=r=>r('retu
 (async()=>{
  const seeds=+process.argv[3]||20, steps=+process.argv[4]||600; const bad={}, seen={}, diffs={}; let restarts=0; let maxObj=0,maxTmp=0,maxMem=0,maxDisk=0;
  const from=+process.argv[5]||1, more=process.argv[6]||''; for(let seed=from;seed<from+seeds;seed++){let x=seed*7919; const R=n=>{x=(x+0x6D2B79F5)|0; let t=Math.imul(x^x>>>15,1|x); t=t+Math.imul(t^t>>>7,61|t)^t; return Math.floor(((t^t>>>14)>>>0)/4294967296*n);};
-  let T=1798319880+R(86400*40), saved=`app=${[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26][R(26)]}\nzone=${86400-10800}\nsetscreen=${seed%3}\nsetbuttons=${seed>>1&1}\n`, extra='', log=[];
+  let T=1798319880+R(86400*40), saved=`app=${[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26][R(26)]}\nzone=${86400-10800}\nsetscreen=${seed%3}\nsetbuttons=${(seed>>1)%3}\n`, extra='', log=[];
   let r=await band(saved,`T=${T}; `+more), dark=false, steps0=100;
   const act=[()=>{const a=40+R(260),b=100+R(280); return `tap(${a},${b})`}, ()=>`tap(${R(2)?250:80},440)`, ()=>`tap(${R(2)?250:80},440); advance(1.6)`, ()=>`down(${R(336)},${100+R(280)}); for i=1,${1+R(20)} do to(math.random(-20,350),math.random(60,460)); frames(1) end; up()`,
    ()=>`advance(${R(40)/10})`, ()=>{dark=!dark; return dark?'light(false)':'light(true)'}, ()=>`SUB.healthStepCount(${steps0+=R(60)}*256)`, ()=>`SUB.systemStatusBluetooth(${R(2)*256}); SUB.systemStatusDisturb(${R(2)*256})`,

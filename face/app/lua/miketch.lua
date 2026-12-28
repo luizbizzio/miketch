@@ -1,5 +1,5 @@
 -- Loaded by main.lua.
--- Miketch for the Mi Band 9 Pro (336 x 480): casing, red buttons, touch and the change of apps.
+-- Miketch for the Smart Band 9 Pro and 10 Pro (336 x 480): casing, red buttons, touch and the change of apps.
 -- Each app is a file that gives back { no, build(root), draw(), enter(), leave(), restart(), down(x, y), move(x, y), up(ok),
 -- tap(x, y), drag(x, y), light(on), dark(on), frame() }; only no, build and draw are required. frame() moves one step and
 -- says if there is more to come. restart() is for those that start over, as in the game, when another app is chosen: not
@@ -12,16 +12,23 @@ local lvgl = require("lvgl")
 local ui = require("ui")
 local clock = require("clock")
 local alerts = require("alerts")
+local motion = require("motion")
 local world = require("world")
 local places = require("places")
-local apps, named = {}, {}
-for i, name in ipairs { -- the game's order
+local NAMES = { -- the game's order: the place of each one is its number
     "watch", "calculator", "memo", "pedometer", "list", "friends", "dowsing", "berry", "care", "history", "counter", "analog", "map",
     "link", "coin", "move", "calendar", "dots", "roulette", "chain", "timer", "color", "matchup", "stopwatch", "alarm", "settings"
-} do
-    apps[i] = require(name) -- one by one: require gives back two values, and in a list the second would become an app
-    named[name] = apps[i]
-end
+}
+-- An app is only read from the disk when it is first needed: it opens behind the curtain, and the memory of the others is spared.
+local apps = setmetatable({}, { __index = function(list, i)
+    local name = NAMES[i]
+    if not name then return nil end
+    local app = require(name)
+    list[i] = app
+    return app
+end })
+local timer, alarm, pedometer, dowsing, link = require("timer"), require("alarm"), require("pedometer"), require("dowsing"), require("link") -- never sleep
+math.randomseed(os.time())
 local CURTAIN = 0x313131
 local FRAME = 33 -- ms; the game moves once every 33.4
 
@@ -70,8 +77,7 @@ local function show(i, alert) -- an app is only built when it is first opened
     ui.swipe(around, not app.drag)
 end
 ui.guard(function() -- saved by its number in the game: the list may grow
-    local no = ui.load("app", 1)
-    for i, app in ipairs(apps) do if app.no == no then show(i) end end
+    show(ui.load("app", 1, #NAMES))
 end)()
 if not current then show(1) end
 ui.page = always
@@ -106,7 +112,7 @@ local number = { ui.sprite(screen, 152, 8, "inv"), ui.sprite(screen, 168, 8, "in
 for _, s in ipairs(number) do s:show(false) end
 ui.page = nil
 
-function change.skip(dir) change.to = (change.to - 1 + dir) % #apps + 1 end
+function change.skip(dir) change.to = (change.to - 1 + dir) % #NAMES + 1 end
 function change.begin(to, dir)
     release(false)
     change.phase, change.n, change.to, change.more, change.dir, change.alerted = "close", 0, to, false, dir, false
@@ -154,7 +160,7 @@ function change.draw()
         ui.place(curtain[2], 0, ui.whole and ui.H - tall or ui.px(160 - c), ui.W, tall)
         ui.place(curtain[3], 0, ui.H, ui.W, c > 0 and ui.T - ui.H or 0) -- where the red buttons were
     end
-    local no = apps[change.to].no
+    local no = change.to
     for i, s in ipairs(number) do
         s:show(phase == "pick")
         if s.on then s:set(i == 1 and no // 10 or no % 10) end
@@ -220,17 +226,20 @@ function nav.frame() -- "previous" does not wait for the release
 end
 function nav.draw()
     for i, side in ipairs { "l", "r" } do nav.art[i]:set("btn_" .. side .. (nav.held == i and nav.look or 0)) end
-    local away = ui.whole and ui.bare and not nav.held and nav.seen == 0
+    local away = ui.whole and ui.bare and (ui.never or not nav.held and nav.seen == 0)
     if away == nav.away then return end
     nav.away = away
     for _, a in ipairs(nav.art) do if away then a.o:add_flag(lvgl.FLAG.HIDDEN) else a.o:clear_flag(lvgl.FLAG.HIDDEN) end end
 end
 
 ---- one step of the game; stops when nothing is moving ----
+-- frame() of an app gives back false when nothing moves, true when the next frame may be another, or in how many frames
+-- the next change comes: until then only pass() is called, which counts them.
 local ticker
 local moving = false
-local ringers = { named.timer, named.alarm }
+local ringers = { timer, alarm }
 local more
+local still, chrome = 0, true -- frames in which nothing will change; the buttons or the curtain were busy
 local step = ui.guard(function() -- apart from the rest: a mistake in an app must not stop the red buttons
     for _, app in ipairs(ringers) do
         if app.ringing then app.beat(); more = true end
@@ -243,15 +252,22 @@ local step = ui.guard(function() -- apart from the rest: a mistake in an app mus
 end)
 ticker = ui.timer(FRAME, function()
     clock.beat()
+    if still > 0 then still = still - 1; apps[current].pass(); return end
     more = false
     step()
-    nav.frame()
-    change.frame()
-    nav.draw()
-    change.draw()
-    if change.phase == "idle" and not change.alert and not nav.held and nav.seen == 0 and not touching and not more then moving = false; ticker:pause() end
+    local busy = change.phase ~= "idle" or change.alert or nav.held or nav.seen > 0
+    if busy or chrome then
+        nav.frame()
+        change.frame()
+        nav.draw()
+        change.draw()
+    end
+    chrome = busy
+    if busy or change.phase ~= "idle" or touching then return end
+    if not more then moving = false; ticker:pause()
+    elseif more ~= true then still = more - 1 end
 end)
-function wake() moving = true; ticker:resume() end
+function wake() moving, still = true, 0; ticker:resume() end
 function redraw()
     apps[current].draw()
     if apps[current].frame then wake() end
@@ -259,19 +275,24 @@ end
 if apps[current].frame then wake() end
 local warmer
 warmer = ui.timer(400, function() -- see ui.warm
-    if not moving and not touching and not ui.warm() then warmer:pause() end
+    if touching or moving and still < 3 then return end -- what only blinks now and then leaves time for it
+    if not ui.warm() then warmer:pause() end
 end)
 warmer:resume()
 function alerts.showing(app) return apps[current] == app end
 function alerts.front(app) -- unlike the game, the timer and the alarm come to the front when they go off
-    for i, a in ipairs(apps) do if a == app then change.alert = i end end
+    change.alert = app.no
     wake()
 end
-function alerts.changed(app) if app == apps[current] then redraw() end end
+function alerts.changed(app) if app == apps[current] and not alerts.dark then redraw() end end
+local function walked()
+    if alerts.dark then motion.tidy() else redraw() end
+end
 clock.listen(screen, redraw)
-ui.guard(named.pedometer.listen)(base, redraw, { named.dowsing, named.link, world })
-ui.guard(named.link.listen)(base)
-function ui.bared(on) -- are the red buttons hidden?
+ui.guard(pedometer.listen)(base, walked, { dowsing, link, world })
+ui.guard(link.listen)(base)
+function ui.bared(on, never) -- are the red buttons hidden? never: also while they are touched
+    ui.never = never
     if on ~= ui.bare then
         ui.bare = on
         ui.fit()
@@ -281,7 +302,7 @@ function ui.bared(on) -- are the red buttons hidden?
     nav.draw()
     ui.under()
 end
-ui.guard(named.settings.apply)()
+ui.guard(require("settings").apply)()
 for _, app in ipairs(ringers) do ui.guard(app.start)() end
 
 function ui.repaint() -- after another color or another screen
@@ -400,7 +421,7 @@ function ScreenStateChangedCB(_, now) -- called by the system
     alerts.dim(now ~= "ON")
     ui.guard(function()
         if apps[current].dark then apps[current].dark(alerts.dark) end
-        if not alerts.dark then wake(); return end
+        if not alerts.dark then redraw(); wake(); return end -- the steps and the seconds of the dark were not drawn
         release(false); nav.up(false); nav.draw(); ui.silence(); ui.flush()
     end)()
 end

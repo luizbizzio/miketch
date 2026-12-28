@@ -51,7 +51,7 @@ s.step, s.beat, s.care, s.cycle, s.charge = s.step % path[s.leg + 1][3], s.beat 
 s.pair, s.egg = s.pair % #J.care, s.egg % 2
 if not art.mons[s.chain] or s.count == 0 then s.chain, s.count = 0, 0 end
 
-local function store() -- written with the steps of the Pedometer, so that a restart counts the same ones again
+function world.store() -- written with the steps of the Pedometer, so that a restart counts the same ones again
     for i, name in ipairs(NAMES) do s[i] = s[name] end
     put("story", s, #NAMES, 4, true)
     put("liking", world.friend, #party, 3, true)
@@ -132,6 +132,6 @@ function world.walk(n)
         end
         if s.charge == 0 then radar() end
     end
-    store()
+    ui.store(world, true)
 end
 return world

@@ -4,7 +4,6 @@ local app = { no = 15 }
 local TURN = { 0, 1, 2, 1 }
 local heads, spin, y, v = ui.load("tails", 0, 1) == 0, -1, 128, 0
 local face
-math.randomseed(os.time())
 
 function app.build(root)
     ui.back(root, "coin")

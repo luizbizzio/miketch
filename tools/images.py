@@ -32,7 +32,7 @@ world = (ART/'world.js').read_text(encoding='utf-8'); WORLD = json.loads(world[w
 HANDS = json.loads(re.sub(r',\s*([}\]])', r'\1', hands[hands.index('{'):hands.rindex('}') + 1]))
 LCD, MID, DARK, INK = NORMAL
 MAXW, MAXH = 336, 480  # no picture is larger than the screen
-made, table = set(), {}
+made, table, trims = set(), {}, []
 wide, wide_files, wide_table = b'', {}, {}  # the screen lying down
 whole, whole_files, whole_table = b'', {}, {}  # the full screen
 
@@ -156,7 +156,7 @@ def wholes(berry, berries, care):
     pieces('match', art('matchup_bg'), [(12, 0, 168, 30, 0, 18), (12, 30, 168, 72, 0, 54), (4, 102, 60, 58, 0, 146), (72, 102, 48, 58, 60, 146), (128, 102, 60, 58, 108, 146), (12, 0, 168, 1, 0, 0, 168, 18),
         (12, 30, 168, 1, 0, 48, 168, 6), (4, 159, 60, 1, 0, 204, 60, 20), (128, 159, 60, 1, 108, 204, 60, 20)], lambda p: p.box(MID, 0, 126, 168, 20))
     pieces('settings', art('settings_bg'), [(12, 4, 168, 28, 0, 18)] + [q for i, (y, w) in enumerate(((36, 36), (76, 24), (116, 54))) for q in ((74, y, 112, 32, 28, 68 + 52*i), (7, y + 8, w + 2, 16, 83 - w//2, 50 + 52*i))],
-        lambda p: p.box(MID, 0, 0, 168, 4), lambda p: p.box(LCD, 52, 102, 64, 16).cut(art('settings_text'), 0, 144, 64, 16, 52, 102))  # BUTTONS, instead of CASE
+        lambda p: p.box(MID, 0, 0, 168, 4), lambda p: p.box(LCD, 52, 102, 64, 16).cut(art('settings_text'), 0, 160, 64, 16, 52, 102))  # BUTTONS, instead of CASE
     pieces('alarm', art('alarm_bg'), [(0, 54, 1, 106, 0, 70, 4, 106), (159, 54, 1, 106, 164, 70, 4, 106), (0, 0, 160, 160, 4, 16), (164, 36, 24, 20, 20, 190), (164, 120, 24, 20, 124, 190)], lambda p: p.box(DARK, 0, 176, 168, 48))
     im = art('alarm_sprites')
     for side, x in (('l', 0), ('r', 96)):  # the game cuts the ears at its border: here the circle goes on, mirrored around the middle
@@ -359,6 +359,11 @@ def everything():
     for n in ORDER[:12]: mon(n)
     for n in ORDER[:12]: mon(n, n != EGG)
     for n in ORDER[12:]: mon(n)
+    # the part of the 64 x 64 that has something in either frame: left, top, right, bottom
+    for k in range(0, len(plain), 2):
+        q = union([f.getbbox() for f in plain[k:k + 2]]); trims.append(q)
+        for c in cells[k:k + 2]: # also after the scaling, which is not even
+            b = c.getbbox(); assert b[0] >= math.floor(q[0]*1.75) and b[1] >= math.floor(q[1]*1.75) and b[2] <= math.ceil(q[2]*1.75) and b[3] <= math.ceil(q[3]*1.75), (k, b, q)
     for k in range(0, len(cells), 12):
         sheet = Image.new('RGBA', (336, 448))
         for i, c in enumerate(cells[k:k + 12]): sheet.paste(c, (i % 3*112, i//3*112))
@@ -396,7 +401,7 @@ def everything():
     f = cuts(art('link_sprites'), range(9), 128, 48)
     put('link_dots', f[:6], 32, 110); put('link_mark', f[6:8], 32, 62); put('link_ds', f[8:], 32, 110)
 
-    full('settings', 'settings_bg'); put('set_text', rows(art('settings_text'), range(9), 64, 16), 98, 44)
+    full('settings', 'settings_bg'); put('set_text', rows(art('settings_text'), range(10), 64, 16), 98, 44)
     put('set_btn', cuts(art('move_sprites'), range(4), 24, 32), 74, 36)
 
 EGG = 494; TURN = [m['id'] for m in WORLD['team']] + [c['pair'][0] for c in WORLD['care']]  # those that may be seen facing right
@@ -425,12 +430,13 @@ art.at = {
 -- where each Pokemon is (6 in each picture mon0, mon1...; the next one is its second frame); the first 12
 -- also come facing right, 24 further
 art.mons = { %s }
+art.trims = "%s" -- for every two of those, the part of the 64 x 64 that has something: left, top, right, bottom
 art.party = { -- friend: how much they liked you at the start
 %s
 }
 art.version = "%s"
 return art
-''' % (',\n'.join(f'    {{ {color(n)}, {color(l)} }}' for n, l in THEMES), ',\n'.join(f'    {k} = {lua(v)}' for k, v in table.items()), mons, team, version), encoding='utf-8', newline='\n')
+''' % (',\n'.join(f'    {{ {color(n)}, {color(l)} }}' for n, l in THEMES), ',\n'.join(f'    {k} = {lua(v)}' for k, v in table.items()), mons, ''.join('%02d%02d%02d%02d' % q for q in trims), team, version), encoding='utf-8', newline='\n')
 assert set(wide_table) == set(table)
 assert {n for n in table if not any(n + e in whole_table for e in SUFFIX.values())} == set(), 'missing from the full screen'
 for name, about, data, places, files in (('wide', 'the screen lying down', wide, wide_table, wide_files), ('whole', 'the full screen; _l, _m, _s and _t are the ones that are\n-- not twice as large as in the game (see ui.lua)', whole, whole_table, whole_files)):

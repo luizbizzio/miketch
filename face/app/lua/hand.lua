@@ -8,14 +8,17 @@ local Hand = {}
 Hand.__index = Hand
 local function round(v) return math.floor(v + 0.5) end
 
-function Hand.new(parent, rows, cy, x, y)
+local read = {} -- each drawing is only gone through once: the Analog Watch has two of each hand
+local function shape(rows)
+    local s = read[rows]
+    if s then return s end
     local w, h = #rows[1], #rows
-    local self = setmetatable({ w = w, h = h, cy = cy, x = x, y = y, rows = {}, area = ui.area }, Hand)
-    local far, ink, dark = 0, 0, 0
+    s = { w = w, h = h, rows = {} }
+    local ink, dark = 0, 0
     local left, right, top, bottom = w, 0, h, 0 -- where the drawing is
     for v, row in ipairs(rows) do
         local colors = {}
-        self.rows[v] = colors
+        s.rows[v] = colors
         local first = row:find("[^.]")
         if first then
             local last = #row:match("^(.-)%.*$")
@@ -26,10 +29,16 @@ function Hand.new(parent, rows, cy, x, y)
             dark = dark + select(2, row:gsub("#", ""))
         end
     end
-    far = math.ceil((math.max(w // 2 - left, right - w // 2) ^ 2 + math.max(h // 2 - top, bottom - h // 2) ^ 2) ^ 0.5) + 1
-    self.far, self.main = far, ink > dark and 4 or 3
-    self.left, self.right = (left - w // 2) * 256, (right - w // 2) * 256 -- as 256ths from the middle
-    self.top, self.bottom = (top - h // 2) * 256, (bottom - h // 2) * 256
+    s.far = math.ceil((math.max(w // 2 - left, right - w // 2) ^ 2 + math.max(h // 2 - top, bottom - h // 2) ^ 2) ^ 0.5) + 1
+    s.main = ink > dark and 4 or 3
+    s.left, s.right = (left - w // 2) * 256, (right - w // 2) * 256 -- as 256ths from the middle
+    s.top, s.bottom = (top - h // 2) * 256, (bottom - h // 2) * 256
+    read[rows] = s
+    return s
+end
+function Hand.new(parent, rows, cy, x, y)
+    local self = setmetatable({ cy = cy, x = x, y = y, area = ui.area }, Hand)
+    for k, v in pairs(shape(rows)) do self[k] = v end
     self.under = ui.boxes(ui.full(parent))
     self.over = ui.boxes(ui.full(parent))
     return self

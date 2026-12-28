@@ -50,15 +50,16 @@ function app.up(ok)
     to(2)
 end
 function app.move(x, y) if touch and not hit(x, y) then app.up(false) end end
+function app.pass() n = n + 1 end
 function app.frame()
-    n = n + 1
+    app.pass()
     if touch then
         held = held + 1
         if held == 15 then to(3) elseif held == 75 then touch = false; to(4) end
     elseif look == 4 and n >= 90 then to(5); ui.vibrate("medium")
     elseif look == 5 and n >= 60 then running, total = false, 0; store(); to(6)
     elseif look == 6 and n >= 80 then to(0) end
-    return true -- the frames are what gives the hundredths: see clock.lua
+    return look > 0 or running or 30 -- the frames are what gives the hundredths: see clock.lua
 end
 function app.draw()
     local q = look

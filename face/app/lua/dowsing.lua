@@ -2,7 +2,7 @@
 -- 48 pixels away, and a wave that repeats while something is close. What is hidden is ours, and it stays in its place:
 -- each step brings it one tile closer, turning turns the ground, and walking over an item that already showed picks it up.
 -- Like a sonar, the screen only learns of all that when a wave ends, and only of what is inside the wave. Unlike the game,
--- moving does not stop the waves: from then on they start from you, the middle of the radar.
+-- moving does not stop the waves: they stay where the screen was touched, and the ground goes by under them.
 local ui = require("ui")
 local alerts = require("alerts")
 local motion = require("motion")
@@ -17,8 +17,8 @@ local MOST, LOST = 5, 11 -- items at a time; tiles away where they are forgotten
 local AWAKE = 60 -- seconds that a search goes on with the screen dark
 local items = {} -- { tiles to the right, tiles ahead, size, known = it already showed, x, y = where the last wave saw it }
 local found = ui.load("found", 0, 999)
-local n, tx, ty, near, score = -1, 0, 0, false, 0 -- n: frames of the wave; near: the last one saw something it can show
-local turned, moved = 0, false -- since the touch
+local n, tx, ty, near, score = -1, 0, 0, false, 0 -- n: frames of the wave, which is at tx, ty; near: the last one saw something it can show
+local calm = false -- something was found since the touch: the waves stay slow, whatever turns up or goes away
 local asleep -- when the screen went dark in the middle of a search
 local own, ownAt = 0, 0 -- steps felt here that the system may still count later
 do -- "1000000000" and, for each item, both distances in tenths plus 200, and the size
@@ -30,7 +30,7 @@ do -- "1000000000" and, for each item, both distances in tenths plus 200, and th
 end
 local wave, blips, number = nil, {}, nil
 
-local function store()
+function app.store()
     local t = { "1000000000" }
     for _, i in ipairs(items) do t[#t + 1] = ("%03d%03d%d"):format(math.floor(i[1] * 10 + 200.5), math.floor(i[2] * 10 + 200.5), i[3]) end
     ui.save("ground", table.concat(t), not alerts.showing(app)) -- behind other apps it waits for something else to write
@@ -54,25 +54,20 @@ local function scan() -- the wave ended: false if there is nothing to go on for
                 new = new or not i.known
                 i.known, i.x, i.y, near = true, x, y, true
             end
-            more = more or i.known or d <= WIDE ^ 2
+            more = more or d <= WIDE ^ 2
         end
     end
+    calm = calm or near
     if new then ui.vibrate("light") end
     return more
 end
 
-local function rotate(a) -- to the left: everything goes around to the right
+local function turn(a) -- to the left: everything goes around to the right
     local s, c = math.sin(a), math.cos(a)
     for _, i in ipairs(items) do i[1], i[2] = i[1] * c + i[2] * s, i[2] * c - i[1] * s end
 end
-local function turn(a)
-    rotate(a)
-    turned = turned + a
-    moved = moved or math.abs(turned) > 0.35
-end
 local function step(k)
     local got = false
-    moved = true
     for _ = 1, k do
         local left = {}
         for _, i in ipairs(items) do
@@ -88,7 +83,7 @@ local function step(k)
         items = left
     end
     if got then score = 45; ui.vibrate("medium"); alerts.changed(app) end
-    store()
+    if alerts.showing(app) then app.store() else ui.store(app, true) end
 end
 function app.walk(k) -- the system's count: for when the app is closed, or the band does not feel the steps by itself
     local mine = os.time() - ownAt < 60 and math.min(own, k) or 0
@@ -128,7 +123,8 @@ function app.up() motion.tapped() end
 function app.tap(x, y)
     x, y = math.floor(x), math.floor(y)
     if not inside(x, y) then return end
-    tx, ty, n, turned, moved = x, y, 0, 0, false
+    tx, ty, n, calm = x, y, 0, false
+    motion.turning(true)
     ui.vibrate("light")
 end
 function app.frame()
@@ -136,12 +132,12 @@ function app.frame()
     if n >= 0 then
         n = n + 1
         if n == 18 and not scan() then n = -1
-        elseif n == 18 and not near or n == 49 then
-            n = 0
-            if moved then tx, ty = view()[1], view()[2] end
-        end
+        elseif n == 18 and not calm or n == 49 then n = 0 end
     end
-    return n >= 0 or score > 0
+    if n >= 0 or score > 0 then return true end
+    for _, i in ipairs(items) do if i.known then return false end end
+    motion.turning(false) -- nothing was found yet: nobody can tell which way the rest is
+    return false
 end
 function app.draw()
     wave:show(n >= 0 and n < 18)

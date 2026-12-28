@@ -338,20 +338,30 @@ function Sprite:put() -- tells LVGL as little as possible: this runs many times 
     end
     x, y = x + at[1], y + at[2]
     local dyed = self.seen ~= ui.look -- the first time, or everything changed
-    local was = self.at
-    local new = dyed or at ~= was and (at[1] ~= was[1] or at[2] ~= was[2] or at[3] ~= was[3] or at[4] ~= was[4] or at[5] ~= was[5] or at[6] ~= was[6])
-    if new then ui.place(self.o, x, y, at[3], at[4])
+    local was, trim = self.at, self.trim
+    local dx, dy, wide, tall = 0, 0, at[3], at[4]
+    if trim then -- the part of the frame that has something, on the grid: the rest would be drawn again for nothing
+        if trim.of ~= wide then
+            local s, floor = wide / trim.size, math.floor
+            trim.of, trim.x, trim.y = wide, floor(trim[1] * s), floor(trim[2] * s)
+            trim.w, trim.h = -floor(-trim[3] * s) - trim.x, -floor(-trim[4] * s) - trim.y
+        end
+        dx, dy, wide, tall = trim.x, trim.y, trim.w, trim.h
+        x, y = x + dx, y + dy
+    end
+    local new = dyed or trim ~= self.cut or at ~= was and (at[1] ~= was[1] or at[2] ~= was[2] or at[3] ~= was[3] or at[4] ~= was[4] or at[5] ~= was[5] or at[6] ~= was[6])
+    if new then ui.place(self.o, x, y, wide, tall)
     elseif x ~= self.px or y ~= self.py then
-        if ui.wide then self.o:set { x = ui.H - y - at[4], y = x } else self.o:set { x = x, y = y } end
+        if ui.wide then self.o:set { x = ui.H - y - tall, y = x } else self.o:set { x = x, y = y } end
     end
     if self.o ~= self.img and (new or frame ~= self.cell) then
-        local left, top = -(frame % at[5]) * at[3], -(frame // at[5]) * at[4]
+        local left, top = -(frame % at[5]) * at[3] - dx, -(frame // at[5]) * at[4] - dy
         local w, h = at[3] * at[5], at[4] * -(-at[6] // at[5])
-        if new then ui.place(self.img, left, top, w, h, at[4])
-        elseif ui.wide then self.img:set { x = at[4] - top - h, y = left }
+        if new then ui.place(self.img, left, top, w, h, tall)
+        elseif ui.wide then self.img:set { x = tall - top - h, y = left }
         else self.img:set { x = left, y = top } end
     end
-    self.seen, self.at, self.px, self.py, self.cell = ui.look, at, x, y, frame
+    self.seen, self.at, self.cut, self.px, self.py, self.cell = ui.look, at, trim, x, y, frame
     if dyed or name ~= self.src then self.src = name; self.img:set { src = file(name) } end
 end
 function Sprite:set(frame)
@@ -360,13 +370,16 @@ end
 function Sprite:move(x, y)
     if x ~= self.x or y ~= self.y then self.x, self.y = x, y; self:put() end
 end
-function Sprite:change(name, frame) -- another picture, made in the same way
-    if name ~= self.name or frame ~= self.frame then self.name, self.frame = name, frame; self:put() end
+function Sprite:go(x, y, frame) -- both at once
+    if x ~= self.x or y ~= self.y or frame ~= self.frame then self.x, self.y, self.frame = x, y, frame; self:put() end
 end
-function Sprite:look(name) self:change(name, self.frame) end
-function ui.sprite(parent, x, y, name, frame, back)
+function Sprite:change(name, frame, trim) -- another picture, made in the same way; trim: see put
+    if name ~= self.name or frame ~= self.frame then self.name, self.frame, self.trim = name, frame, trim; self:put() end
+end
+function Sprite:look(name) self:change(name, self.frame, self.trim) end
+function ui.sprite(parent, x, y, name, frame, back, trim)
     local at = assert(art.at[name], name) -- how it is made does not depend on the way to hold it
-    local s = setmetatable({ name = name, split = type(at[1]) == "table", x = x, y = y, frame = frame or 0, on = true, area = ui.area, back = back }, Sprite)
+    local s = setmetatable({ name = name, split = type(at[1]) == "table", x = x, y = y, frame = frame or 0, on = true, area = ui.area, back = back, trim = trim }, Sprite)
     if s.split or at[6] == 1 then
         s.o = ui.image(parent, 0, 0, 0, 0)
         s.img = s.o
@@ -439,7 +452,8 @@ end
 
 ---- vibration ----
 -- Firmware 2.1.59 takes a table and gives back a number: negative when it refuses, otherwise what cancel needs.
-local KIND = { light = "KEY_BOARD", medium = "SUCCESS", strong = "CLOCK_ALARM" }
+-- The 9 Pro also feels CLOCK_ALARM, but the 10 Pro stays still with it.
+local KIND = { light = "KEY_BOARD", medium = "SUCCESS", strong = "INCOMING_CALL" }
 local vibrator, buzzing -- always inside ui.guard: without vibration everything else goes on, and a button must still change apps
 ui.vibration = "on" -- or "off": then only the alarm and the timer vibrate
 function ui.silence()

@@ -14,10 +14,11 @@ function app.tap()
     look = 0
     ui.vibrate("light")
 end
+function app.pass() n = n + 1 end
 function app.frame()
-    n = n + 1
+    app.pass()
     if look then look = look < 18 and look + 1 or nil end
-    return true
+    return look and true or 15 - n % 15
 end
 function app.draw()
     local size = look and (look < 2 and 6 or 6 - (look - 1) // 3) or 0 -- the game's mosaic; your mark waits until it is small

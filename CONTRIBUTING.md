@@ -29,6 +29,7 @@ pip install -r requirements.txt
 python tools/images.py
 npm install --prefix tests
 node tests/test.js tests tests/out
+node tests/slim.js tests
 python tests/render.py tests/out | python tests/compare.py
 ```
 
@@ -44,7 +45,7 @@ python tools/images.py
 python tools/build.py "path/to/the/folder/of/Compiler.exe"
 ```
 
-The face is written to `dist/Miketch-9-Pro.face`. For the Smart Band 10 Pro, add `10pro` at the end of the last line.
+The face is written to `dist/Miketch.mwz`, the same file for both bands.
 
 ## Guidelines
 

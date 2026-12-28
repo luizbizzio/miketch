@@ -33,7 +33,8 @@ function drawDigit(col,row,n){G.fillStyle=C.dark;
   DIG[n].forEach((bits,r)=>{for(let c=0;c<4;c++)if(bits&(8>>c))
     G.fillRect((col+c)*T,(row+r)*T,T,T);});}
 // background from the game files; the colon is part of it
-const loadImg=name=>{const i=new Image(); let n=0; i.onerror=()=>{if(n<3) setTimeout(()=>{i.src=artURL(name);},[300,1000,3000][n++]);}; i.src=artURL(name); return i;}; // see boot.js
+const IMAGES=[]; // all of them
+const loadImg=name=>{const i=new Image(); let n=0; i.onerror=()=>{if(n<9) setTimeout(()=>{i.src=artURL(name);},Math.min(300*2**n++,10000));}; i.src=artURL(name); IMAGES.push(i); return i;}; // see boot.js
 const watchBg=loadImg('watch_bg.png'), watchBgLit=loadImg('watch_bg_lit.png');
 
 // ---- calculator ----
@@ -508,10 +509,13 @@ const colorChanger={name:'COLOR CHANGER', theme:load('theme',0),
     if(t!==this.theme){this.theme=t; save('theme',t); vibrate('light');}},
   draw(){if(!ready(colorBg,colorImg)) return; G.drawImage(colorBg,0,0); frameOf(colorImg,0,32,32,24+16*this.theme,116);}};
 const pixel=c=>255<<24|parseInt(c.slice(5),16)<<16|parseInt(c.slice(3,5),16)<<8|parseInt(c.slice(1,3),16);
-const THEME_MAPS=THEMES.map(t=>new Map(t.flat().map((c,i)=>[pixel(THEMES[0].flat()[i]),pixel(c)])));
+// Some browsers (Brave, Firefox) change a little the pixels that a page reads, against tracking: the neighbors of each color count too.
+const CLOSE=[-2,-1,0,1,2].flatMap(b=>[-2,-1,0,1,2].flatMap(g=>[-2,-1,0,1,2].map(r=>b*65536+g*256+r)));
+const THEME_MAPS=THEMES.map(t=>new Map(t.flat().flatMap((c,i)=>CLOSE.map(n=>[pixel(THEMES[0].flat()[i])+n,pixel(c)]))));
 function recolor(){if(!colorChanger.theme) return;
   const map=THEME_MAPS[colorChanger.theme], img=G.getImageData(0,0,G.canvas.width,G.canvas.height), px=new Int32Array(img.data.buffer);
-  for(let i=0;i<px.length;i++) px[i]=map.get(px[i])??px[i]; // the curtain is not in the map: it never changes
+  let from=px[0]+1, to=0; // most pixels are like the one before
+  for(let i=0;i<px.length;i++){const p=px[i]; if(p!==from){from=p; to=map.get(p)??p;} px[i]=to;} // the curtain is not in the map: it never changes
   G.putImageData(img,0,0);}
 
 // ---- matchup checker ----
@@ -595,10 +599,10 @@ const markingMap={name:'MARKING MAP', at:load('map',MARKS), order:[0,1,2,3,4,5],
 // that repeats while something is close. What is hidden is ours, and it stays in its place: each step brings it one tile
 // closer, turning turns the ground, and walking over an item that already showed picks it up. Like a sonar, the screen only
 // learns of all that when a wave ends, and only of what is inside the wave. Unlike the game, moving does not stop the waves:
-// from then on they start from you, the middle of the radar.
+// they stay where the screen was touched, and the ground goes by under them.
 const dowBg=loadImg('dowsing_bg.png'), dowImg=loadImg('dowsing_sprites.png');
 const WAVE=[0,1,2,3,4,5,6,7,8,9,10,11,11,11,12,12,12,13], REACH=[8,24,48], MOST=5, LOST=11; // items at a time; tiles away where they are forgotten
-const dowsing={name:'DOWSING MACHINE', found:load('found',0), n:-1, x:0, y:0, near:false, score:0, turned:0, moved:false,
+const dowsing={name:'DOWSING MACHINE', found:load('found',0), n:-1, x:0, y:0, near:false, calm:false, score:0, // calm: something was found since the touch, and the waves stay slow
   items:load('ground',[[-3,4,1],[4,-2,2]]).map(([x,y,r])=>({x,y,r,known:false,seen:null})), // tiles to the right, tiles ahead, size; seen: where the last wave saw it
   store(){save('ground',this.items.map(({x,y,r})=>[x,y,r])); save('found',this.found);},
   view:{x:96,y:85,left:8,right:184,top:8,bottom:152,ahead:6,behind:5}, // the middle, the edges, and the tiles where things are hidden
@@ -606,19 +610,19 @@ const dowsing={name:'DOWSING MACHINE', found:load('found',0), n:-1, x:0, y:0, ne
   forget(){this.n=-1; this.score=0; for(const i of this.items){i.known=false; i.seen=null;}},
   enter(){this.forget();}, leave(){this.forget();},
   rotate(a){const s=Math.sin(a), c=Math.cos(a); for(const i of this.items) [i.x,i.y]=[i.x*c+i.y*s,i.y*c-i.x*s];}, // to the left: everything goes around to the right
-  turn(a){this.rotate(a); this.turned+=a; if(Math.abs(this.turned)>0.35) this.moved=true;},
-  walk(k){this.moved=true; let got=false; const R=n=>Math.floor(Math.random()*n);
+  turn(a){this.rotate(a);},
+  walk(k){let got=false; const R=n=>Math.floor(Math.random()*n);
     while(k--){this.items=this.items.filter(i=>{i.y--; const d=i.x**2+i.y**2; if(i.known&&d<=2.25){this.found=(this.found+1)%1000; got=true; return false;} return d<LOST**2;});
       if(this.items.length<MOST&&!R(6)){const x=R(13)-6, y=R(this.view.ahead+this.view.behind+1)-this.view.behind; if(x*x+y*y>=9) this.items.push({x,y,r:R(3),known:false,seen:null});}}
     if(got){this.score=45; vibrate('medium');} this.store();},
-  tap(x,y){x=Math.floor(x); y=Math.floor(y); if(this.inside([x,y])){this.x=x; this.y=y; this.n=0; this.turned=0; this.moved=false; vibrate('light');}},
+  tap(x,y){x=Math.floor(x); y=Math.floor(y); if(this.inside([x,y])){this.x=x; this.y=y; this.n=0; this.calm=false; vibrate('light');}},
   scan(){let more=false, fresh=false; this.near=false; // the wave ended: false if there is nothing to go on for
     for(const i of this.items){const p=this.spot(i), d=Math.hypot(p[0]-this.x,p[1]-this.y); i.seen=null; if(!this.inside(p)) continue;
-      if(d<=(i.known?48:REACH[i.r])){if(!i.known) fresh=true; i.known=this.near=true; i.seen=p;} if(i.known||d<=48) more=true;}
-    if(fresh) vibrate('light'); return more;},
+      if(d<=(i.known?48:REACH[i.r])){if(!i.known) fresh=true; i.known=this.near=true; i.seen=p;} if(d<=48) more=true;}
+    this.calm||=this.near; if(fresh) vibrate('light'); return more;},
   frame(){if(this.score) this.score--;
     if(this.n<0) return; this.n++;
-    if(this.n===18&&!this.scan()) this.n=-1; else if((this.n===18&&!this.near)||this.n===49){this.n=0; if(this.moved){this.x=this.view.x; this.y=this.view.y;}}},
+    if(this.n===18&&!this.scan()) this.n=-1; else if((this.n===18&&!this.calm)||this.n===49) this.n=0;},
   draw(){if(!ready(dowBg,dowImg,digitsImg)) return; G.drawImage(dowBg,0,0); const n=this.n;
     if((n>=18&&n<28)||(n>=38&&n<48)) for(const i of this.items.slice().reverse()) if(i.seen) frameOf(dowImg,14+i.r,128,128,i.seen[0]-64,i.seen[1]-64);
     if(n>=0&&n<18) frameOf(dowImg,WAVE[n],128,128,this.x-64,this.y-64);
@@ -647,7 +651,7 @@ const link={name:'LINK SEARCHER', sub:'intro', n:0, values:[1,83,0,0], shown:[],
 const settingsBg=loadImg('settings_bg.png'), settingsText=loadImg('settings_text.png');
 // values in the order of the text sheet, the first one is the default
 const SETTINGS=[{key:'case',values:['pink','blue'],y:76},{key:'vibration',values:['on','off'],y:116},
-  {key:'screen',values:['vertical','horizontal','full'],y:36},{key:'buttons',values:['show','hide'],y:76}];
+  {key:'screen',values:['vertical','horizontal','full'],y:36},{key:'buttons',values:['show','touch','hide'],y:76}];
 // the lines, from the top; the full screen has no casing: there the second one is about the red buttons
 const settingRows=()=>[SETTINGS[2],SETTINGS[settings.screen==='full'?3:0],SETTINGS[1]], textRow=s=>SETTINGS.slice(0,SETTINGS.indexOf(s)).reduce((n,{values})=>n+values.length,0);
 const settings={name:'SETTINGS',
@@ -661,7 +665,7 @@ const settings={name:'SETTINGS',
     b.state=null;},
   draw(){if(!ready(settingsBg,settingsText,moveImg)) return; G.drawImage(settingsBg,0,0);
     settingRows().forEach((s,i)=>{const {key,values,y}=s;
-      if(key==='buttons'){G.fillStyle=C.lcd; G.fillRect(8,y+8,64,16); G.drawImage(settingsText,11,144,42,16,8,y+8,42,16);} // its name, over CASE
+      if(key==='buttons'){G.fillStyle=C.lcd; G.fillRect(8,y+8,64,16); G.drawImage(settingsText,11,160,42,16,8,y+8,42,16);} // its name, over CASE
       G.drawImage(settingsText,0,16*(textRow(s)+values.indexOf(this[key])),64,16,98,y+8,64,16);
       for(const k of [0,1]) frameOf(moveImg,2*k+(this.btn.held===3*i+k?1:0),24,32,74+88*k,y);});}};
 
@@ -848,7 +852,8 @@ function watch(){
 }
 // ---- render ----
 function draw(){
-  layout(); X.fillStyle=BLACK; X.fillRect(0,0,P.W,P.H);
+  layout(); if(P.casing&&!ready(caseImg[P.casing+settings.case])) X.clearRect(0,0,P.W,P.H); // the one of the page's style is behind
+  else{X.fillStyle=BLACK; X.fillRect(0,0,P.W,P.H);}
   // screen on the DS grid, scaled without smoothing
   C=pressed&&apps[cur].backlight?LIT:NORMAL;
   if(P===LAYOUTS.full){P.draw(); return;}
@@ -911,7 +916,7 @@ const nav={held:-1, look:0, n:0, seen:0, // look: 0 up, 1 half down (refused), 2
     if(go) change.press(i?1:-1);}, // sliding off also counts, like in the game
   frame(){if(this.held<0&&this.seen) this.seen--; if(this.held===0&&this.look===2&&this.n<7&&++this.n===7) change.press(-1);}, // "previous" does not wait for the release
   draw(){const c=caseImg[P.casing+settings.case], up=P===LAYOUTS.vertical, img=up?navImg:navWide, [w,h]=up?[64,32]:[32,64], [x,y]=P.nav;
-    if(!ready(c,img)) return; X.drawImage(c,0,0,P.W,P.H);
+    if(!ready(c)) return; X.drawImage(c,0,0,P.W,P.H); if(!ready(img)) return;
     for(const i of [0,1]){const look=this.held===i?32*this.look:0; X.drawImage(img,up?64*i:look,up?look:64*i,w,h,x+(up?128*i:0),y+(up?0:128*i),2*w,2*h);}}};
 
 // ---- input ----

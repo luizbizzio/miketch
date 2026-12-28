@@ -22,14 +22,26 @@
 <meta property="og:image:alt" content="Miketch on a pink band and on a blue band">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Miketch","url":"https://miketch.luizbizzio.com/"}</script>
+<script>/* the case and the screen of the last visit, before anything is painted */
+try{const s=JSON.parse(localStorage.getItem('miketch.settings'))||{}, d=document.documentElement; if(s.case==='blue'){d.dataset.case='blue'; document.querySelector('[name=theme-color]').content='#60a0ec';}
+  if(/^(horizontal|full)$/.test(s.screen)) d.dataset.screen=s.screen;
+  d.style.setProperty('--lcd',['#73b573','#bdb573','#c6946b','#de7373','#a573b5','#8c8cff','#5abdc6','#a5a5a5'][localStorage.getItem('miketch.theme')]||'#73b573');}catch{}</script>
 <link rel="preload" href="miketch-bold.woff" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="style.css">
+<!-- what boot.js will run, all at once -->
+<link rel="preload" href="art/hands.js" as="script">
+<link rel="preload" href="art/pictures.js" as="script">
+<link rel="preload" href="art/data.js" as="script">
+<link rel="preload" href="art/world.js" as="script">
+<link rel="preload" href="app.js" as="script">
+<link rel="preload" href="full.js" as="script">
+<link rel="preload" href="page.js" as="script">
 </head>
 <body>
 <main class="card">
   <section class="about">
     <h1>Miketch</h1>
-    <p>The 25 apps of the Pokétch from Pokémon Platinum, in a watch face for the Xiaomi Smart Band 9 Pro and 10 Pro. The red buttons go from one to the next.</p>
+    <p>The 25 apps of the Pokétch from Pokémon Platinum, in a watch face for the Xiaomi Smart Band 9 Pro and 10 Pro.</p>
     <fieldset id="case"><legend>Case</legend>
       <label><input type="radio" name="case" value="pink" checked><span><i class="dot pink"></i>Pink</span></label>
       <label><input type="radio" name="case" value="blue"><span><i class="dot blue"></i>Blue</span></label></fieldset>
@@ -38,8 +50,8 @@
       <label><input type="radio" name="screen" value="horizontal"><span><i class="band lying"><b></b></i>Horizontal</span></label>
       <label><input type="radio" name="screen" value="full"><span><i class="band whole"><b></b></i>Full</span></label></fieldset>
     <div class="get"><h2>Download</h2>
-      <div><a class="button" href="https://github.com/luizbizzio/miketch/releases/latest/download/Miketch-9-Pro.face">Band 9 Pro</a> <a class="button" href="https://github.com/luizbizzio/miketch/releases/latest/download/Miketch-10-Pro.face">Band 10 Pro</a></div>
-      <p>Install it with <a href="https://astrobox.online">AstroBox</a>, on Android, iPhone or a computer.</p></div>
+      <div><a class="button" href="https://github.com/luizbizzio/miketch/releases/latest/download/Miketch.mwz">Xiaomi Smart Band<br>9 Pro / 10 Pro</a></div>
+      <p>Install it with the <a href="https://miwatch.de/latest">Mi Fitness by m0tral</a> or <a href="https://astrobox.online">AstroBox</a>.</p></div>
     <div class="copy" id="copy" hidden>
       <h2>Bring your copy</h2>
       <p id="say" role="status">The art is not in this page. Open your own copy of Pok&eacute;mon Platinum (USA, Rev 1) to see it here. The file never leaves this browser.</p>

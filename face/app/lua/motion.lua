@@ -6,6 +6,7 @@ local RATE = 25 -- readings per second
 local PEAK = 0.06 -- how much stronger than gravity a step must be, after smoothing
 local topics = {}
 local up, slow, fast, armed, run, last, quiet, heard
+local turned -- what to call with each turn
 local limit, resting -- when to rest by itself; the gyroscope is off and the other slow
 
 local function clean()
@@ -31,6 +32,7 @@ end
 local now = 0 -- seconds of readings
 -- step(n): n steps were taken. turn(a): the body turned a radians to the left, seen from above, whatever way the band is held.
 function motion.start(step, turn)
+    turned = turn
     motion.stop()
     clean()
     limit, resting = nil, false
@@ -53,6 +55,15 @@ function motion.start(step, turn)
             if run == 3 then step(3) elseif run > 3 then step(1) end -- three in a row: a flick of the wrist is not a walk
         end
     end)
+end
+function motion.turning(on) -- the gyroscope spends more: only while someone is looking for something. Not inside its callback
+    local t = topics.sensor_gyro
+    if not on then
+        topics.sensor_gyro = nil
+        if t then ui.guard(function() t:unsubscribe() end)() end
+        return
+    end
+    if t or resting or not topics.sensor_accel then return end
     listen("sensor_gyro", function(s, dt)
         local x, y, z = 0, 0, 1
         if up then
@@ -60,7 +71,7 @@ function motion.start(step, turn)
             if l > 1 then x, y, z = up[1] / l, up[2] / l, up[3] / l end
         end
         local w = s.x * x + s.y * y + s.z * z -- only what goes around the vertical
-        if math.abs(w) > 0.06 then turn(w * dt) end
+        if math.abs(w) > 0.06 then turned(w * dt) end
     end)
 end
 function motion.stop() -- never inside the sensors' own callbacks
@@ -74,8 +85,9 @@ function motion.rest()
     if resting then return end
     resting = true
     if topics.sensor_gyro then topics.sensor_gyro:unsubscribe(); topics.sensor_gyro = nil end
-    if topics.sensor_accel then topics.sensor_accel:frequency(5) end
+    if topics.sensor_accel then topics.sensor_accel:frequency(1) end
 end
+function motion.tidy() if resting and next(topics) then motion.stop() end end -- from any other callback, in the dark
 function motion.stopAt(t) limit = t end -- nil: no limit
 function motion.tapped() quiet, run = now + 0.4, 0 end -- a finger shakes the band too
 function motion.works() return not resting and heard > 0 and os.time() - heard < 3 end

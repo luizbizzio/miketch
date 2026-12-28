@@ -39,7 +39,7 @@ local mods={topic=topic,lvgl=lvgl,vibrator=vib,dataman={subscribe=function(k,o,f
 require=function(n) if n=="vibrator" and not HAS_VIB then error("module not found") end if mods[n]==nil then mods[n]=assert(load(assert(SRC[n],"no module "..n),"@"..n))() end
   return mods[n], "/app/"..n..".lua" end -- as in real Lua: the second value is the path of the file
 function advance(s) local stop=T+s; while T<stop-1e-9 do T=T+0.001
-  if not STILL and math.floor(T*1000)%200==0 then FEELS("sensor_accel",{{timestamp=T*1e6,x=0,y=0,z=9.8}}) end
+  if not STILL and math.floor(T*1000)%math.max(1000//math.max(HZ("sensor_accel"),1),200)==0 then FEELS("sensor_accel",{{timestamp=T*1e6,x=0,y=0,z=9.8}}) end
   if not DARK then for _,t in ipairs(TIMERS) do if not t.paused and T-t.last>=t.period/1000-1e-9 then t.last=T; t.cb(t) end end end end end
 local function hidden(o) while o do if o.f&1~=0 then return true end o=o.parent end return false end
 local function pos(o) local x,y=0,0; while o do x=x+(o.p.x or 0); y=y+(o.p.y or 0); o=o.parent end return x,y end

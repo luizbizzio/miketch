@@ -40,8 +40,9 @@ def hero():
     save(cut(im), 'hero.png')
 def icon():  # icon.svg, for who does not take that format
     im = Image.new('RGB', (180, 180), CARD); d = ImageDraw.Draw(im)
-    for color, x, y, w, h in re.findall(r'fill="(#\w+)" d="M(\d+) (\d+)h(\d+)v(\d+)', (root/'simulator/icon.svg').read_text()) + [('#d03030', 9, 12, 3, 2)]:
-        x, y, w, h = (int(v)*10 for v in (x, y, w, h)); d.rectangle((x + 10, y + 10, x + w + 9, y + h + 9), fill=color)
+    for color, path in re.findall(r'fill="(#\w+)" d="([^"]+)', (root/'simulator/icon.svg').read_text()):
+        for box in re.findall(r'M(\d+) (\d+)h(\d+)v(\d+)', path):
+            x, y, w, h = (int(v)*10 for v in box); d.rectangle((x + 10, y + 10, x + w + 9, y + h + 9), fill=color)
     im.save(root/'simulator/icon.png', optimize=True)
 def panels(name, shots, height, labels):
     n = len(shots); w, g = (1280 - 20*(n - 1))//n, 20; im = Image.new('RGBA', (1280, height), (0, 0, 0, 0))
@@ -52,16 +53,16 @@ def panels(name, shots, height, labels):
     save(im, name)
 NAMES = dict(watch='Digital Watch', calc='Calculator', memo='Memo Pad', pedo='Pedometer', party='Pokémon List', friends='Friendship Checker', dowsing='Dowsing Machine', berries='Berry Searcher', care='Day Care', history='Pokémon History', counter='Counter', analog='Analog Watch', map='Marking Map',
     link='Link Searcher', coin='Coin Toss', move='Move Tester', calendar='Calendar', dots='Dot Artist', roulette='Roulette', podium='Trainer Counter', timer='Kitchen Timer', color='Color Changer', matchup='Matchup Checker', stopwatch='Stopwatch', alarm='Alarm Clock')
-def grid(name, cells, cols, bg, scale=.5):  # whole bands, standing up
-    w, h = int(336*scale), int(480*scale); W, H, top = 248, h + (70 if cells[0][1] else 40), 26; rows = -(-len(cells)//cols); im = Image.new('RGB', (20 + W*cols, 10 + H*rows), bg)
+def grid(name, cells, cols, bg, scale=.5):  # whole bands
+    w, h = (int(v*scale) for v in screen(cells[0][0]).size); W, H, top = max(248, w + 28), h + (70 if cells[0][1] else 40), 26; rows = -(-len(cells)//cols); im = Image.new('RGB', (20 + W*cols, 10 + H*rows), bg)
     for i, (shot, label) in enumerate(cells):
         x, y = 10 + i % cols*W + (W - w)//2, top + i//cols*H; band(im, screen(shot), x, y, bg, 0, 0, scale)
         if label: write(im, label, x + w//2, y + h + 18, 2, center=True)
     save(cut(im), name)
 hero(); icon()
-panels('screens.png', ['vertical_pink_watch', 'horizontal_pink_analog', 'full_pink_timer'], 660, ([PINK]*3, ['Vertical', 'Horizontal', 'Full']))
-panels('buttons.png', ['full_pink_watch', 'bare_watch'], 660, ([PINK]*2, ['Buttons: Show', 'Buttons: Hide']))
+panels('screens.png', ['vertical_pink_watch', 'horizontal_pink_analog', 'full_pink_watch'], 660, ([PINK]*3, ['Vertical', 'Horizontal', 'Full']))
+panels('buttons.png', ['shown_timer', 'bare_timer'], 660, ([PINK]*2, ['Buttons: Show', 'Buttons: Hide']))
 panels('cases.png', ['vertical_pink_counter', 'vertical_blue_counter'], 660, ([PINK, BLUE], ['Pink', 'Blue']))
 panels('cases_wide.png', ['horizontal_pink_matchup', 'horizontal_blue_matchup'], 480, ([PINK, BLUE], ['Pink', 'Blue']))
-grid('apps.png', [(f'vertical_pink_{n}', t) for n, t in NAMES.items()], 5, CARD)
+for name, mode in (('apps.png', 'vertical'), ('apps_horizontal.png', 'horizontal'), ('apps_full.png', 'full')): grid(name, [(f'{mode}_pink_{n}', t) for n, t in NAMES.items()], 5, CARD)
 grid('colors.png', [(f'theme_{i}', '') for i in range(8)], 4, CARD)

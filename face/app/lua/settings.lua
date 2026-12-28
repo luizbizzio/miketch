@@ -2,7 +2,7 @@
 local ui = require("ui")
 local app = { no = 26 }
 -- name in the file, number of values, first line in the sheet of texts, y on the grid
-local ROWS = { { "setcase", 2, 0, 76 }, { "setvibration", 2, 2, 116 }, { "setscreen", 3, 4, 36 }, { "setbuttons", 2, 7, 76 } }
+local ROWS = { { "setcase", 2, 0, 76 }, { "setvibration", 2, 2, 116 }, { "setscreen", 3, 4, 36 }, { "setbuttons", 3, 7, 76 } }
 local now, rects = {}, {}
 -- The lines, from the top. The full screen has no casing: there the second one is about the red buttons.
 local LINES, WHOLE = { 3, 1, 2 }, { 3, 4, 2 }
@@ -22,7 +22,7 @@ local texts, arrows = {}, {}
 function app.apply()
     ui.vibration = now[2] == 0 and "on" or "off"
     ui.casing:set(now[1] == 0 and "case_pink" or "case_blue")
-    ui.bared(now[4] == 1)
+    ui.bared(now[4] > 0, now[4] == 2)
 end
 function app.build(root)
     ui.back(root, "settings")

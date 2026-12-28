@@ -28,9 +28,9 @@ local function widen(byte)
     end
     return v
 end
-local lines = {} -- by number of 16 cells: the bytes of the line, their sum and the sum of their sums (for Adler-32)
-local function line(word, cells) -- cells: how many, when each is 4 pixels wide
-    local key = word + (cells or 0) * 65536
+local lines = {} -- by number of 16 cells: the bytes of the line repeated, their CRC, their sum and the sum of their sums (for Adler-32)
+local function line(word, times, cells) -- cells: how many, when each is 4 pixels wide
+    local key = word + ((cells or 0) * 8 + times) * 65536
     local l = lines[key]
     if l then return l end
     local bytes
@@ -44,8 +44,9 @@ local function line(word, cells) -- cells: how many, when each is 4 pixels wide
         local a, b = widen(word >> 8), widen(word & 255)
         bytes = { 0, a >> 20, a >> 12 & 255, a >> 4 & 255, (a & 15) << 4 | b >> 24, b >> 16 & 255, b >> 8 & 255, b & 255 }
     end
-    l = { string.char(table.unpack(bytes)), 0, 0 }
-    for _, v in ipairs(bytes) do l[2] = l[2] + v; l[3] = l[3] + l[2] end
+    local text, a, b = string.char(table.unpack(bytes)):rep(times), 0, 0
+    for _, v in ipairs(bytes) do a = a + v; b = b + a end
+    l = { text, png.crc(0, text), a * times, b * times + #bytes * a * (times * (times - 1) // 2) }
     lines[key] = l
     lines.count = (lines.count or 0) + 1
     if lines.count > 600 then lines = {} end
@@ -66,26 +67,31 @@ local function tilePicture(pad, tx, ty) -- and where it goes, on the band
         tail = png.chunk("IEND", "")
     end
     local rows, a, b, n = {}, 1, 0, 0
-    local function add(l, times)
-        rows[#rows + 1] = l[1]:rep(times)
-        for _ = 1, times do b = b + #l[1] * a + l[3]; a = a + l[2] end
-        n = n + #l[1] * times
+    local function add(l)
+        rows[#rows + 1] = l
+        b = b + #l[1] * a + l[4]
+        a = a + l[3]
+        n = n + #l[1]
     end
     if ui.wide then -- each line of the picture is a column of the drawing, from the bottom up
-        for c = 0, cols - 1 do
-            local word = 0
-            for r = 0, tall - 1 do
-                if (pad.words[(16 * ty + r) * WORDS + tx] or 0) & 0x8000 >> c ~= 0 then word = word | 0x8000 >> tall - 1 - r end
+        local columns = {}
+        for c = 1, cols do columns[c] = 0 end
+        for r = 0, tall - 1 do
+            local word, bit = pad.words[(16 * ty + r) * WORDS + tx] or 0, 0x8000 >> tall - 1 - r
+            local c = 1
+            while word ~= 0 do
+                if word & 0x8000 ~= 0 then columns[c] = columns[c] | bit end
+                word, c = word << 1 & 0xFFFF, c + 1
             end
-            add(line(word, tall), 4)
         end
+        for c = 1, cols do add(line(columns[c], 4, tall)) end
     elseif ui.whole then
-        for r = 0, tall - 1 do add(line(pad.words[(16 * ty + r) * WORDS + tx] or 0, cols), 4) end
+        for r = 0, tall - 1 do add(line(pad.words[(16 * ty + r) * WORDS + tx] or 0, 4, cols)) end
     else
-        for r = 0, tall - 1 do add(line(pad.words[(16 * ty + r) * WORDS + tx] or 0), r % 2 == 0 and 4 or 3) end
+        for r = 0, tall - 1 do add(line(pad.words[(16 * ty + r) * WORDS + tx] or 0, r % 2 == 0 and 4 or 3)) end
     end
-    return heads[key] .. png.chunk("IDAT", "\x78\1\1" .. string.char(n & 255, n >> 8 & 255, ~n & 255, ~n >> 8 & 255) .. table.concat(rows)
-        .. png.big(b % 65521 << 16 | a % 65521)) .. tail, x, y, w, h
+    return heads[key] .. png.blocks("IDAT", "\x78\1\1" .. string.char(n & 255, n >> 8 & 255, ~n & 255, ~n >> 8 & 255), rows,
+        png.big(b % 65521 << 16 | a % 65521)) .. tail, x, y, w, h
 end
 
 ---- the pad ----

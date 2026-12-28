@@ -74,6 +74,7 @@ local function bump(a, b) -- b was hit by a, which stands still under the finger
     else b.vx, b.vy = -b.vx, -b.vy end
     b.cool = 20
 end
+local nextx, nexty = {}, {} -- where each one would end
 local function travel() -- one frame, stopping at each collision
     local left = 1
     local L, R, T, B = table.unpack(ui.whole and FULL or EDGES)
@@ -82,19 +83,25 @@ local function travel() -- one frame, stopping at each collision
         local function first(when, ...)
             if when < t then t, what, a, b = when, ... end
         end
-        for _, m in ipairs(mons) do
+        for i, m in ipairs(mons) do
             local x, y = m.x + m.vx * left, m.y + m.vy * left
+            nextx[i], nexty[i] = x, y
             if x < L and m.vx < 0 then first((L - m.x) / m.vx, "side", m) end
             if x > R and m.vx > 0 then first((R - m.x) / m.vx, "side", m) end
             if y < T and m.vy < 0 then first((T - m.y) / m.vy, "end", m) end
             if y > B and m.vy > 0 then first((B - m.y) / m.vy, "end", m) end
         end
         for j = 2, #mons do
+            local qx, qy = nextx[j], nexty[j]
             for i = 1, j - 1 do
-                local p, q = mons[i], mons[j]
-                local x, y, d = unit(p.x + p.vx * left - q.x - q.vx * left, p.y + p.vy * left - q.y - q.vy * left)
-                local close = (p.vx - q.vx) * x + (p.vy - q.vy) * y
-                if d < 32 and close < 0 then first(left - (32 - d) / -close, "two", p, q) end
+                local x, y = nextx[i] - qx, nexty[i] - qy
+                if x < 33 and x > -33 and y < 33 and y > -33 then -- most are too far to go on
+                    local d
+                    local p, q = mons[i], mons[j]
+                    x, y, d = unit(p.x + p.vx * left - q.x - q.vx * left, p.y + p.vy * left - q.y - q.vy * left)
+                    local close = (p.vx - q.vx) * x + (p.vy - q.vy) * y
+                    if d < 32 and close < 0 then first(left - (32 - d) / -close, "two", p, q) end
+                end
             end
         end
         t = math.max(t, 0)
@@ -195,7 +202,8 @@ end
 function app.draw()
     for _, m in ipairs(mons) do
         local x, y = math.floor(m.x), math.floor(m.y)
-        mon.show(m.icon, m.id, n // 10 % 2, m.right)
+        local look = n // 10 % 2 + (m.right and 2 or 0)
+        if look ~= m.look then m.look = look; mon.show(m.icon, m.id, look % 2, m.right) end
         m.icon:move(x - 32, math.floor(m.y - m.up) - 32)
         m.shadow:show(m.act == "jump" and m.clock <= 140)
         if m.shadow.on then m.shadow:move(x - 16, y + 10) end

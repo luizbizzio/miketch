@@ -18,7 +18,19 @@
 
 ## The apps
 
-<img src="docs/apps.png" alt="The 25 apps" width="100%">
+<img src="docs/apps.png" alt="The 25 apps, in the Vertical screen" width="100%">
+
+<details>
+<summary><b>See them in the Horizontal screen</b></summary>
+<br>
+<img src="docs/apps_horizontal.png" alt="The 25 apps, in the Horizontal screen" width="100%">
+</details>
+
+<details>
+<summary><b>See them in the Full screen</b></summary>
+<br>
+<img src="docs/apps_full.png" alt="The 25 apps, in the Full screen" width="100%">
+</details>
 
 ## Three ways to wear it
 
@@ -40,17 +52,22 @@ And the Color Changer gives the screen eight colors:
 
 ## Put it on your wrist
 
-1. Download the file of your band:
-   **[Smart Band 9 Pro](https://github.com/luizbizzio/miketch/releases/latest/download/Miketch-9-Pro.face)** or
-   **[Smart Band 10 Pro](https://github.com/luizbizzio/miketch/releases/latest/download/Miketch-10-Pro.face)**.
-2. Get [AstroBox](https://astrobox.online), a free app made by others. It runs on
-   [Android and computers](https://github.com/AstralSightStudios/AstroBox-NG/releases) and on
-   [iPhone](https://apps.apple.com/us/app/astrobox-wearable-toolkit/id6785374105).
-3. Connect your band in AstroBox and install the file.
+For the **Xiaomi Smart Band 9 Pro** and **10 Pro** only.
 
-It does not fit other bands. Installing watch faces that are not from Xiaomi is at your own risk.
+### On Android
 
-Did something go wrong? [Tell me](https://github.com/luizbizzio/miketch/issues), with your band and the version of its system.
+1. Download **[Miketch.mwz](https://github.com/luizbizzio/miketch/releases/latest/download/Miketch.mwz)**.
+2. Install the **[Mi Fitness by m0tral](https://miwatch.de/latest)**, a modified Mi Fitness, and connect your band.
+3. In the app, open **Local watchfaces uploader** and turn off **Verify capability set**.
+4. Select the file. Done: Miketch is on your band.
+
+### On iPhone or a computer
+
+Use **AstroBox**, for [iPhone](https://apps.apple.com/us/app/astrobox-wearable-toolkit/id6785374105) or
+[Windows, Mac and Linux](https://github.com/AstralSightStudios/AstroBox-NG/releases): connect your band and install the same file.
+It asks for the auth key of your band: [here is how to get it](https://gadgetbridge.org/basics/pairing/huami-xiaomi-server/#mi-fitness-mi-health-xiaomi-wear).
+
+Something went wrong? [Open an issue](https://github.com/luizbizzio/miketch/issues) with your band and its system version.
 Want to help? See [how to contribute](CONTRIBUTING.md).
 
 ## Credits and license

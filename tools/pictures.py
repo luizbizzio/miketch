@@ -1,6 +1,6 @@
 # Miketch. Copyright (C) 2026 Luiz Bizzio. License: GNU GPL version 3 (SPDX: GPL-3.0-only), without any warranty.
 # https://github.com/luizbizzio/miketch
-"""Makes the pictures of the README (docs/), and the ones that show the site elsewhere (share.png, icon.png), from the screens saved by shots.js.
+"""Makes the pictures of the README (docs/) and icon.png, from the screens saved by shots.js. The cover comes from simulator/share.png.
 Usage: python tools/pictures.py <folder of the screens>"""
 import pathlib, re, sys
 from PIL import Image, ImageDraw
@@ -32,12 +32,8 @@ def band(im, face, x, y, strap, before, after, scale=1):  # the face on its band
 def cut(im, r=36): im.putalpha(rounded(im.size, r)); return im
 def save(im, name): im.save(DOCS/name, optimize=True); print(name, im.size, (DOCS/name).stat().st_size//1024, 'KB')
 
-def hero():
-    im = Image.new('RGB', (1280, 640), PINK); d = ImageDraw.Draw(im); d.polygon((800, 0, 1280, 0, 1280, 640, 620, 640), fill=BLUE)
-    write(im, 'Miketch', 60, 220, 9, bold=1); write(im, 'The Pokétch, on a real watch', 62, 330, 2); write(im, '25 apps. Band 9 Pro and 10 Pro.', 62, 360, 2)
-    band(im, screen('vertical_pink_watch'), 520, 80, '#c9405f', 90, 90); band(im, screen('horizontal_blue_party'), 906, 202, '#2f6db8', 0, 99, .7)
-    im.save(root/'simulator/share.png', optimize=True) # what a link to the site shows
-    save(cut(im), 'hero.png')
+def hero():  # the cover is a picture already made, share.png: what a link to the site shows. Here it only gets the round corners
+    save(cut(Image.open(root/'simulator/share.png').convert('RGB')), 'hero.png')
 def icon():  # icon.svg, for who does not take that format
     im = Image.new('RGB', (180, 180), CARD); d = ImageDraw.Draw(im)
     for color, path in re.findall(r'fill="(#\w+)" d="([^"]+)', (root/'simulator/icon.svg').read_text()):

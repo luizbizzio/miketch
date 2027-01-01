@@ -1,0 +1,45 @@
+name: Something is not working
+description: A bug, an error or a wrong result.
+labels:
+  - bug
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected and what happened instead. Screenshots help. Say which app. A
+        photo helps.
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where does it happen?
+      multiple: true
+      options:
+        - Smart Band 10 Pro
+        - Smart Band 9 Pro
+        - The simulator, in the browser
+    validations:
+      required: true
+  - type: dropdown
+    id: screen
+    attributes:
+      label: Screen
+      multiple: true
+      options:
+        - Vertical
+        - Horizontal
+        - Full
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Band system version, or browser
+      placeholder: 3.0.168, or Chrome 143
+    validations:
+      required: true
+  - type: markdown
+    attributes:
+      value: '**Never show the pairing key (AuthKey) of your band**, in text or in a picture.'

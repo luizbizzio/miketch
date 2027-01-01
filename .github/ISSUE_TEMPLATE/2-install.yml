@@ -1,0 +1,41 @@
+name: Cannot install
+description: Miketch does not get to the band.
+labels:
+  - bug
+body:
+  - type: dropdown
+    id: band
+    attributes:
+      label: Band
+      multiple: true
+      options:
+        - Smart Band 10 Pro
+        - Smart Band 9 Pro
+    validations:
+      required: true
+  - type: dropdown
+    id: program
+    attributes:
+      label: Program you used
+      multiple: true
+      options:
+        - Mi Fitness by m0tral, on Android
+        - AstroBox on iPhone
+        - AstroBox on a computer
+        - Another program
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Band system version
+      placeholder: 3.0.168
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: Where does it stop?
+      description: The step and the exact message. **Never show the pairing key (AuthKey) of your band.**
+    validations:
+      required: true

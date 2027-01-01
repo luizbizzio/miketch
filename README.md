@@ -1,4 +1,4 @@
-<p align="center"><a href="https://miketch.luizbizzio.com"><img src="docs/hero.png" alt="Miketch on a pink band and on a blue band" width="100%"></a></p>
+<p align="center"><a href="https://miketch.luizbizzio.com"><img src="docs/hero.png" alt="Miketch on three bands: the Full screen on a black one, the Vertical on a pink one and the Horizontal on a blue one" width="100%"></a></p>
 
 <p align="center">
   <b>The Pokétch from Pokémon Platinum, on a Xiaomi Smart Band 9 Pro or 10 Pro.</b><br>
